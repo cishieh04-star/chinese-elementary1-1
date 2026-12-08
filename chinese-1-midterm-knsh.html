@@ -892,7 +892,22 @@ function copyUrl(){const u=location.href.split('#')[0];
 function soundHelp(){if(TTSWARNED)return;TTSWARNED=true;
   const m=modal(`<div style="font-size:3rem">🔇</div><h2>這裡聽不到聲音</h2><div style="text-align:left;line-height:1.9">${T('你現在用的瀏覽器（例如 LINE 裡面開的網頁）沒有辦法讀出聲音。')}<br>${T('請改用 Chrome 或 Safari 開啟，就可以聽到囉！')}<br><small>${T('也可以點右下角「⋮」，選開啟瀏覽器的選項。')}</small></div><div class="row"><button class="btn w" id="sx">知道了</button><button class="btn g" id="so">🌐 用瀏覽器開啟</button><button class="btn b" id="sc">📋 複製網址</button></div>`);
   $('#sx',m.el).onclick=m.close;$('#so',m.el).onclick=()=>{m.close();openExt()};$('#sc',m.el).onclick=copyUrl}
+/* ---------- 遊戲題目：預先錄好的 Google 語音（MP3），沒有就用手機語音 ---------- */
+const GVZ={dir:'../audio-chinese/audio/1-midterm-knsh/',man:null,bad:{},el:null,
+ key(s){let x=0x811c9dc5;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,0x01000193)>>>0}return ('0000000'+x.toString(16)).slice(-8)},
+ load(){if(GVZ.man)return;GVZ.man={};try{fetch(GVZ.dir+'manifest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.keys)j.keys.forEach(k=>GVZ.man[k]=1)}).catch(()=>{})}catch(e){}},
+ has(t){const k=GVZ.key(t);return !!(GVZ.man&&GVZ.man[k]&&!GVZ.bad[k])},
+ stop(){const a=GVZ.el;if(a){try{a.onended=a.onerror=a.onplaying=null;a.pause()}catch(e){}}},
+ play(t,fin,fail){GVZ.stop();const k=GVZ.key(t);if(!GVZ.el)GVZ.el=new Audio();const a=GVZ.el;let ok=false,done=false;
+  const bad=()=>{if(done)return;done=true;GVZ.bad[k]=1;GVZ.stop();fail()};
+  try{a.preservesPitch=true;a.webkitPreservesPitch=true}catch(e){}
+  a.onplaying=()=>{ok=true};a.onended=()=>{if(done)return;done=true;fin()};a.onerror=bad;
+  a.src=GVZ.dir+k+'.mp3';let r=1;try{r=Math.max(.6,Math.min(1.4,sayRate()/0.9))}catch(e){}a.playbackRate=r;
+  setTimeout(()=>{if(!ok)bad()},6000);const p=a.play();if(p&&p.catch)p.catch(bad)}};
+GVZ.load();
 function say(t,onEnd,force){const fin=()=>{if(onEnd)onEnd()};
+  try{GVZ.stop()}catch(e){}
+  if(t&&(S.tts||force)&&GVZ.has(String(t))){try{if('speechSynthesis'in window)speechSynthesis.cancel()}catch(e){}GVZ.play(String(t),fin,()=>say(t,onEnd,force));return}
   if(force&&t&&!('speechSynthesis'in window))soundHelp();
   if((!S.tts&&!force)||!('speechSynthesis'in window)||!t){fin();return}
   try{const now=Date.now();let same=false;
